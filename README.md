@@ -103,8 +103,20 @@ To execute unit and integration tests:
 | `GET` | `/api/events/{id}/seats` | List seats with status for an event |
 | `POST` | `/api/events/{id}/holds` | Hold 1 to 6 seats for an event (USER) |
 | `DELETE` | `/api/holds/{holdId}` | Release own hold (USER) |
+| `POST` | `/api/bookings` | Confirm a hold into a booking (USER, requires `Idempotency-Key`) |
+| `GET` | `/api/bookings/me` | List own bookings (USER) |
+| `DELETE` | `/api/bookings/{id}` | Cancel own booking and release seats (USER) |
 
 > **Note (NFR-7):** Authentication uses short-lived (15-minute) JWT access tokens with no token revocation in v1; compromised tokens remain valid until expiration (accepted risk).
+
+---
+
+## ⚙️ Concurrency & Booking Architecture
+
+- **Pluggable Locking Strategies (`booking.locking-strategy`):** Switchable between `NAIVE`, `OPTIMISTIC` (version-checked CAS update), and `PESSIMISTIC` (`SELECT ... FOR UPDATE` in ascending seat ID order to prevent deadlocks).
+- **Hold-to-Booking Linearization:** Confirmation (`POST /api/bookings`) and background expiry compete via a single conditional `UPDATE` on `holds` using `clock_timestamp()` so at most one wins.
+- **Idempotency Contract:** `POST /api/bookings` requires an `Idempotency-Key` header, stores a SHA-256 hash of the canonical payload in `idempotency_keys`, replays cached `201` responses for identical retries, and rejects mismatched payloads with `422 IDEMPOTENCY_KEY_REUSED`.
+- **Hold Expiry Sweeper:** Scheduled background job (`HoldExpirySweeper`) batch-expires overdue holds using `FOR UPDATE SKIP LOCKED` and returns their seats to `AVAILABLE`.
 
 ### Health Check Example
 

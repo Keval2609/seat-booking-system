@@ -16,5 +16,22 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    container_name: seat-booking-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/seat_booking
+      DB_USERNAME: seat_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BOOKING_LOCKING_STRATEGY: ${BOOKING_LOCKING_STRATEGY:-PESSIMISTIC}
+
 volumes:
   postgres_data:

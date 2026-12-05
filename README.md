@@ -51,19 +51,25 @@ ADMIN_PASSWORD=admin_secure_password
 > openssl rand -base64 32
 > ```
 
-### 3. Start PostgreSQL Database
+### 3. Run the Full Stack with Docker Compose
 
-Start the PostgreSQL container via Docker Compose:
+Start both PostgreSQL 17 and the Spring Boot application with one command:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-> The database runs on `localhost:15432` with database `seat_booking` and user `seat_app`.
+> The API runs on `http://localhost:8080` and PostgreSQL runs on `localhost:15432` (database `seat_booking`, user `seat_app`).
 
-### 4. Build and Run the Application
+### 4. Or Run Locally with Maven
 
-Using the Maven wrapper:
+Start only the database if running the app via Maven:
+
+```bash
+docker compose up -d postgres
+```
+
+Then run the application using the Maven wrapper:
 
 **On Linux/macOS:**
 ```bash
@@ -76,6 +82,12 @@ Using the Maven wrapper:
 ```
 
 Flyway will automatically apply database migrations upon startup.
+
+### Interactive API Docs (Swagger UI)
+
+Once running, browse and test all endpoints at:
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
 
 ---
 
